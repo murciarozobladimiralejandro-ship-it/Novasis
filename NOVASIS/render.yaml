@@ -1,0 +1,40 @@
+services:
+  # ---------- BACKEND (FastAPI) ----------
+  - type: web
+    name: novasis-backend
+    runtime: python
+    rootDir: backend
+    plan: starter            # el plan free NO permite disco persistente
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    disk:
+      name: novasis-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DB_PATH
+        value: /var/data/novasis.db
+      - key: NOVASIS_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false          # pegar la URL del frontend (https://novasis-frontend.onrender.com)
+      - key: FRONTEND_URL
+        sync: false          # igual que arriba
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+
+  # ---------- FRONTEND (Vite/React, sitio estático) ----------
+  - type: web
+    name: novasis-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false          # pegar la URL del backend (https://novasis-backend.onrender.com)
